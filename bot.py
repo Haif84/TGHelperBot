@@ -35,7 +35,7 @@ async def chatname(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
 
     try:
         chat = await context.bot.get_chat(chat_id=chat_id)
-    except Exception as error:  # noqa: BLE001
+    except Exception:  # noqa: BLE001
         logger.exception("Failed to get chat by id=%s", chat_id)
         await update.message.reply_text(
             "Не удалось получить чат по этому id.\n"
@@ -47,14 +47,23 @@ async def chatname(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
     await update.message.reply_text(f"Название: {title}")
 
 
+def create_application(token: str) -> Application:
+    app = Application.builder().token(token).build()
+    app.add_handler(CommandHandler("start", start))
+    app.add_handler(CommandHandler("chatname", chatname))
+    return app
+
+
 def main() -> None:
     token = os.getenv("BOT_TOKEN")
     if not token:
         raise RuntimeError("Не найден BOT_TOKEN в переменных окружения.")
 
-    app = Application.builder().token(token).build()
-    app.add_handler(CommandHandler("start", start))
-    app.add_handler(CommandHandler("chatname", chatname))
+    app = create_application(token)
+
+    if os.getenv("BOT_DRY_RUN") == "1":
+        logger.info("BOT_DRY_RUN=1: app created successfully, exiting.")
+        return
 
     app.run_polling()
 
